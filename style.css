@@ -557,3 +557,61 @@ kbd {
     font-size: 14px;
   }
 }
+
+#pad-status {
+  position: absolute;
+  top: max(22px, env(safe-area-inset-top), 3.6vh);
+  left: 3vw;
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+  background: var(--ink);
+  color: white;
+  padding: 0.48em 0.9em;
+  border: 2px solid white;
+  border-radius: 2em;
+  font-size: clamp(15px, 1.34vw, 22px);
+}
+#pad-status svg {
+  width: 1.4em;
+  height: 1.4em;
+  color: #66ffe1;
+}
+.pad-focus {
+  outline: 5px solid var(--gold);
+  outline-offset: 6px;
+}
+#info .pad-tip {
+  font-size: 15px;
+  background: #e0f2ff;
+  padding: 10px;
+  border-radius: 12px;
+}
+.controller #touch {
+  display: none;
+}
+.controller #keys {
+  display: flex;
+}
+@media (max-width: 700px) {
+  .controller #keys {
+    font-size: 14px;
+    padding: 8px;
+    gap: 0.32em;
+  }
+  .controller #keys kbd:not(:first-child) {
+    margin-left: 3px;
+  }
+}
+@media (max-aspect-ratio: 1/1), (max-height: 580px) {
+  #pad-status {
+    top: 10px;
+    left: 10px;
+    font-size: 0;
+    padding: 5px;
+  }
+  #pad-status svg {
+    width: 23px;
+    height: 23px;
+  }
+}

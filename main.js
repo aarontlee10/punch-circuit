@@ -1,4 +1,5 @@
 import './style.css'
+import { Controller } from './controller.js'
 import * as THREE from 'three'
 import { palette } from './models.js'
 import { showroom, stadium } from './world.js'
@@ -48,7 +49,14 @@ let state = 'menu',
   accumulator = 0
 const lobby = showroom(selected)
 const pointer = new THREE.Vector3()
+const controller = new Controller()
 const keys = new Set()
+let padMode = false
+let padChoice = 0
+let canPoll = typeof navigator.getGamepads === 'function'
+const keyboardHints = $('keys').innerHTML
+$('pad-status').insertAdjacentHTML('afterbegin', icon('help'))
+
 const analog = { x: 0, s: 0 }
 let jump = false,
   dive = false
@@ -119,6 +127,8 @@ function changeState(next) {
   $('hud').inert = !$('shade').hidden
   if (next !== 'race') resetInput()
   if ($('shade').hidden) document.activeElement.blur()
+  padChoice = 0
+  highlightChoice()
 }
 function dialog(title, body, action, label, secondary = '') {
   $('heading').textContent = title
@@ -131,23 +141,30 @@ function dialog(title, body, action, label, secondary = '') {
   $('close').hidden = state === 'result'
   $('quit').hidden = state === 'help'
   $('action').focus({ preventScroll: true })
+  highlightChoice()
+}
+function instructions() {
+  const touch = getComputedStyle($('touch')).display !== 'none'
+  const controls = padMode
+    ? ['Left stick / D-pad', 'A / ×', 'X / □ or B / ○', 'Start / Options']
+    : touch
+      ? ['Left stick', 'Jump', 'Dive', 'Ⅱ']
+      : ['WASD / Arrows', 'Space', 'Shift', 'Esc']
+  const labels = ['Move', 'Jump', 'Dive', 'Pause']
+  const rows = labels.map((label, i) => `<div class="row">${label}<kbd>${controls[i]}</kbd></div>`)
+  return `<p>Beat 12 rivals to the finish line.</p>
+    ${rows.join('')}
+    <p class="tip">Jump over spinning bars and dive in midair to clear gaps. Mint arrows boost your speed.</p>
+    <p class="pad-tip">${
+      padMode
+        ? 'Use left and right to pick a racer, up and down to choose a menu option, and the bottom face button to confirm.'
+        : 'To use a controller, pair it in Bluetooth settings, then press a button with the game open.'
+    }</p>`
 }
 function help() {
   tone('tap')
   changeState('help')
-  const touch = getComputedStyle($('touch')).display !== 'none'
-  dialog(
-    'How to play',
-    `
-    <p>Beat 12 rivals to the finish line.</p>
-    <div class="row">Move <kbd>${touch ? 'Left stick' : 'WASD / Arrows'}</kbd></div>
-    <div class="row">Jump <kbd>${touch ? 'Jump' : 'Space'}</kbd></div>
-    <div class="row">Dive <kbd>${touch ? 'Dive' : 'Shift'}</kbd></div>
-    <div class="row">Pause <kbd>${touch ? 'Ⅱ' : 'Esc'}</kbd></div>
-    <p class="tip">Jump over the spinning bars and dive in midair to clear a gap. Mint arrows boost your speed. Falling sends you back to the last checkpoint.</p>`,
-    start,
-    'Play',
-  )
+  dialog('How to play', instructions(), start, 'Play')
 }
 function pause() {
   if (state !== 'race' && state !== 'countdown') return
@@ -242,6 +259,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) pause()
 })
 window.addEventListener('keydown', (e) => {
+  setPadMode(false)
   const key = e.code
   if (key === 'Escape' && !e.repeat) {
     if (state === 'pause' || state === 'help') resume()
@@ -308,8 +326,8 @@ function simulate(dt) {
     accumulator += dt
     while (accumulator >= 1 / 120 && state === 'race') {
       race.tick(1 / 120, {
-        x: analog.x + key('ArrowRight', 'KeyD') - key('ArrowLeft', 'KeyA'),
-        s: analog.s + key('ArrowUp', 'KeyW') - key('ArrowDown', 'KeyS'),
+        x: controller.x + analog.x + key('ArrowRight', 'KeyD') - key('ArrowLeft', 'KeyA'),
+        s: controller.s + analog.s + key('ArrowUp', 'KeyW') - key('ArrowDown', 'KeyS'),
         jump,
         dive,
       })
@@ -320,7 +338,92 @@ function simulate(dt) {
     if ((noticeTime -= dt) < 0) $('notice').textContent = ''
   } else if (state === 'finish' && (finishTime -= dt) < 0) result()
 }
+function choices() {
+  if (state === 'menu') return [$('play'), $('help')]
+  if (!$('shade').hidden)
+    return [$('action'), $('secondary'), $('quit')].filter((button) => !button.hidden)
+  return []
+}
+function highlightChoice() {
+  document.querySelector('.pad-focus')?.classList.remove('pad-focus')
+  if (padMode) choices()[padChoice]?.classList.add('pad-focus')
+}
+function setPadMode(value) {
+  if (padMode === value) return
+  padMode = value
+  game.classList.toggle('controller', value)
+  $('keys').innerHTML = value
+    ? '<kbd>Stick</kbd> Move <kbd>A / ×</kbd> Jump <kbd>X / □</kbd> Dive'
+    : keyboardHints
+  if (state === 'help') $('info').innerHTML = instructions()
+  highlightChoice()
+}
+window.addEventListener('pointerdown', () => setPadMode(false), true)
+
+function handlePad(pressed) {
+  if (state === 'race' || state === 'countdown') {
+    if (pressed.includes('start')) return pause()
+    if (pressed.includes('accept')) jump = true
+    if (pressed.includes('dive') || pressed.includes('back')) dive = true
+    return
+  }
+  if (state === 'finish') return
+  if (pressed.includes('start')) {
+    if (state === 'pause') resume()
+    else start()
+    return
+  }
+  if (pressed.includes('back')) {
+    if (state === 'pause' || state === 'help') resume()
+    else if (state === 'result') $('quit').click()
+    return
+  }
+  if (state === 'menu') {
+    if (pressed.includes('help')) return help()
+    if (pressed.includes('left')) select(-1)
+    if (pressed.includes('right')) select(1)
+  }
+  const options = choices()
+  const direction = Number(pressed.includes('down')) - Number(pressed.includes('up'))
+  if (direction && options.length > 1) {
+    padChoice = (padChoice + direction + options.length) % options.length
+    highlightChoice()
+    tone('tap')
+  }
+  if (pressed.includes('accept')) options[padChoice]?.click()
+}
+function pollControllers() {
+  if (!canPoll) return
+  let pads
+  try {
+    pads = navigator.getGamepads()
+  } catch {
+    // Some embedded browsers block gamepad access through Permissions Policy.
+    canPoll = false
+    pads = []
+  }
+  const { lost, connected, pressed } = controller.poll(
+    pads,
+    document.hasFocus() && !document.hidden,
+  )
+  $('pad-status').hidden = !connected
+  if (lost && padMode) {
+    setPadMode(false)
+    if (state === 'race' || state === 'countdown') {
+      pause()
+      $('info').textContent =
+        'Controller disconnected. Reconnect it or resume with the on-screen controls or keyboard.'
+    }
+    return
+  }
+  if (pressed.length || controller.x || controller.s) {
+    setPadMode(true)
+    if (state === 'pause') $('info').textContent = ''
+    if (pressed.length) handlePad(pressed)
+  }
+}
 function frame(now) {
+  pollControllers()
   const dt = Math.min(0.1, (now - lastFrame) / 1000)
   lastFrame = now
   if (state !== 'pause') time += dt
