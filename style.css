@@ -615,3 +615,284 @@ kbd {
     height: 23px;
   }
 }
+#pair {
+  background: white;
+  border: 3px solid var(--ink);
+  box-shadow: 0 4px var(--ink);
+  border-radius: 99px;
+  padding: 0 17px 0 12px;
+  gap: 5px;
+  font-size: clamp(17px, 1.6vw, 23px);
+}
+#pair.linked {
+  background: #58f2cb;
+}
+#pairing {
+  position: fixed;
+  width: min(405px, 94vw);
+  padding: 30px 20px 23px;
+  text-align: center;
+  border: 4px solid var(--ink);
+  box-shadow: 0 7px var(--ink);
+  color: var(--ink);
+  border-radius: 30px;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+#pairing::backdrop {
+  background: #10245199;
+  backdrop-filter: blur(5px);
+}
+#pairing h2 {
+  font-size: min(7vw, 31px);
+  margin-bottom: 12px;
+}
+#pair-close {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  width: 34px;
+  height: 34px;
+  font-size: 24px;
+}
+#pair-body,
+#join p {
+  font:
+    650 16px/1.3 'Space Grotesk Variable',
+    sans-serif;
+}
+#pair-body {
+  display: grid;
+  justify-items: center;
+  gap: 9px;
+}
+#pair-code {
+  font: 34px 'Lilita One';
+  letter-spacing: 3px;
+}
+#copy-link,
+#use-phone,
+#exit-phone {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+#use-phone {
+  margin: 22px auto 0;
+  font-size: 18px;
+}
+#qr {
+  max-width: 100%;
+  height: auto !important;
+  aspect-ratio: 1;
+}
+#remote {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at bottom right, #1d8bee, transparent 72%),
+    linear-gradient(145deg, #77edff, #3498f7);
+  padding: max(16px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right))
+    max(15px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+  display: flex;
+  flex-direction: column;
+  touch-action: none;
+}
+#remote header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  justify-content: space-between;
+  font-size: clamp(16px, 3vw, 22px);
+}
+#remote header strong {
+  text-transform: uppercase;
+  transform: rotate(-4deg);
+  font-size: 1.1em;
+}
+#status {
+  background: var(--ink);
+  color: white;
+  border-radius: 24px;
+  padding: 7px 14px;
+}
+#join,
+#remote-menu {
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 15px;
+  text-align: center;
+  max-width: 380px;
+  max-height: calc(100% - 55px);
+  overflow-y: auto;
+  padding: 14px 12px;
+  touch-action: pan-y;
+}
+#join h2,
+#remote-menu h2 {
+  font-size: clamp(27px, 6vw, 44px);
+  text-transform: uppercase;
+}
+#remote .big {
+  font-size: clamp(28px, 6vw, 39px);
+  width: 7em;
+  flex-shrink: 0;
+}
+#remote .small {
+  font-size: 18px;
+  margin-top: 5px;
+}
+#remote #code {
+  border: 3px solid var(--ink);
+  border-radius: 15px;
+  width: 100%;
+  padding: 12px;
+  font: 29px 'Lilita One';
+  color: var(--ink);
+  text-align: center;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  user-select: text;
+}
+#racer-pick {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font-size: 26px;
+}
+#racer-pick button,
+#remote-pause {
+  border: 3px solid;
+  border-radius: 50%;
+  background: white;
+  width: 48px;
+  height: 48px;
+  box-shadow: 0 4px var(--ink);
+  font-size: 34px;
+}
+#remote-skin {
+  min-width: 100px;
+}
+#pad-controls {
+  position: relative;
+  flex: 1;
+}
+#pad-controls > * {
+  position: absolute;
+}
+#remote-pause {
+  top: 7%;
+  left: calc(50% - 21px);
+  font-size: 19px;
+  width: 42px;
+  height: 42px;
+}
+#remote-stick,
+#remote-jump,
+#remote-dive {
+  border: 5px solid var(--ink);
+  box-shadow:
+    0 7px var(--ink),
+    inset 0 -7px #0002,
+    inset 0 5px #fff6;
+  border-radius: 50%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  touch-action: none;
+}
+#remote-stick {
+  width: min(39vw, 62vh);
+  left: 4%;
+  top: 52%;
+  transform: translateY(-50%);
+  background: #12387fa6;
+  border-color: #ecffff;
+}
+#remote-stick span {
+  width: 39%;
+  aspect-ratio: 1;
+  background: white;
+  border: 4px solid var(--ink);
+  border-radius: 50%;
+  box-shadow: 0 4px var(--ink);
+}
+#remote-jump,
+#remote-dive {
+  text-transform: uppercase;
+  font-size: clamp(22px, 4vw, 44px);
+}
+#remote-jump {
+  width: min(25vw, 44vh);
+  background: var(--red);
+  color: white;
+  border-color: var(--ink);
+  right: 1%;
+  bottom: 9%;
+}
+#remote-dive {
+  width: min(20vw, 35vh);
+  background: var(--gold);
+  right: 24%;
+  top: 12%;
+}
+@media (orientation: portrait) {
+  #remote-stick {
+    width: min(60vw, 34vh);
+    left: 0;
+    top: 70%;
+  }
+  #remote-jump {
+    width: min(36vw, 24vh);
+    bottom: 3%;
+  }
+  #remote-dive {
+    width: min(31vw, 20vh);
+    top: 31%;
+    right: 6%;
+  }
+  #remote-pause {
+    top: 8%;
+  }
+}
+@media (max-height: 450px) {
+  #remote-menu {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 14px 22px;
+    max-width: none;
+  }
+  #remote-title,
+  #racer-pick {
+    grid-column: 1/-1;
+    justify-content: center;
+  }
+  #remote .small {
+    margin-top: 0;
+  }
+  #join {
+    gap: 8px;
+  }
+}
+@media (max-width: 1000px) {
+  #pair {
+    padding: 0 9px;
+  }
+  #pair-label {
+    display: none;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  #pair {
+    width: 40px;
+    height: 40px;
+  }
+  #pair svg {
+    width: 21px;
+  }
+  #game[data-state='menu'] #tools {
+    align-items: flex-end;
+  }
+}

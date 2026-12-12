@@ -1,4 +1,4 @@
-import './style.css'
+import { phoneHost } from './phone.js'
 import { Controller } from './controller.js'
 import * as THREE from 'three'
 import { palette } from './models.js'
@@ -120,6 +120,7 @@ function changeState(next) {
   game.dataset.state = inMenu ? 'menu' : next
   $('menu').hidden = !inMenu
   $('hud').hidden = inMenu || next === 'result'
+  $('pair').hidden = !inMenu
   $('pause').hidden = !['countdown', 'race'].includes(next)
   $('shade').hidden = !['help', 'pause', 'result'].includes(next)
   $('tools').inert = !$('shade').hidden
@@ -241,7 +242,7 @@ function updateHud() {
   $('clock').textContent = format(race.time)
   $('meter').firstElementChild.style.width =
     Math.max(0, Math.min(100, (race.racers[0].s / finish) * 100)) + '%'
-  $('keys').hidden = race.time > 5.5
+  $('keys').hidden = phone.connected || race.time > 5.5
 }
 $('play').onclick = start
 $('help').onclick = help
@@ -259,6 +260,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) pause()
 })
 window.addEventListener('keydown', (e) => {
+  if ($('pairing').open) return
   setPadMode(false)
   const key = e.code
   if (key === 'Escape' && !e.repeat) {
@@ -326,8 +328,8 @@ function simulate(dt) {
     accumulator += dt
     while (accumulator >= 1 / 120 && state === 'race') {
       race.tick(1 / 120, {
-        x: controller.x + analog.x + key('ArrowRight', 'KeyD') - key('ArrowLeft', 'KeyA'),
-        s: controller.s + analog.s + key('ArrowUp', 'KeyW') - key('ArrowDown', 'KeyS'),
+        x: phone.x + controller.x + analog.x + key('ArrowRight', 'KeyD') - key('ArrowLeft', 'KeyA'),
+        s: phone.s + controller.s + analog.s + key('ArrowUp', 'KeyW') - key('ArrowDown', 'KeyS'),
         jump,
         dive,
       })
@@ -393,7 +395,7 @@ function handlePad(pressed) {
   if (pressed.includes('accept')) options[padChoice]?.click()
 }
 function pollControllers() {
-  if (!canPoll) return
+  if (!canPoll || $('pairing').open) return
   let pads
   try {
     pads = navigator.getGamepads()
@@ -422,6 +424,32 @@ function pollControllers() {
     if (pressed.length) handlePad(pressed)
   }
 }
+const phone = phoneHost(
+  (action) => {
+    if (action === 'pause') return pause()
+    if (state === 'race' || state === 'countdown') {
+      if (action === 'jump') jump = true
+      if (action === 'dive') dive = true
+      return
+    }
+    if (state === 'finish') return
+    if (action === 'menu') return $('quit').click()
+    if (action === 'restart' && state === 'pause') return start()
+    if (action === 'play') return state === 'pause' ? resume() : start()
+    if (state === 'menu') {
+      if (action === 'left') select(-1)
+      if (action === 'right') select(1)
+      if (action === 'help') help()
+    }
+  },
+  () => {
+    if (state === 'race' || state === 'countdown') {
+      pause()
+      $('info').textContent = 'Phone controller paused. Reconnect or resume with another control.'
+    }
+  },
+  () => state + '|' + palette[selected][0],
+)
 function frame(now) {
   pollControllers()
   const dt = Math.min(0.1, (now - lastFrame) / 1000)

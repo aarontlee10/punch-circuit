@@ -17,6 +17,14 @@ Pair a Bluetooth controller in your device settings, focus the game in your brow
 
 Dive in midair for extra distance. Crossing a mint checkpoint line saves your respawn point. Your best time and racer selection are stored in your browser.
 
+## Use a phone as the controller
+
+Open the game on the main screen, select **Phone**, and scan the QR code with your phone. You can also open the game on the phone, choose **Phone → Enter a code on this device**, and enter the eight characters from the main screen.
+
+Choose a racer and tap **Play** on your phone. Drag the stick to steer, tap **Jump** or **Dive**, and use **Ⅱ** to pause. Keep the phone page open. If a connection drops, the game pauses and you can reconnect with the same code.
+
+Pairing uses PeerJS Cloud for signaling and a WebRTC data channel for controls. Both devices need internet access for pairing. Use the same Wi-Fi network if a direct connection fails.
+
 ## Development
 
 Use Node.js 24 and npm. Run `npm ci` and `npm run dev` for local development.

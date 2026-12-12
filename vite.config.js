@@ -2,8 +2,16 @@ import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vite'
 import { viteSingleFile } from 'vite-plugin-singlefile'
 
-const notices = ['three', '@fontsource/lilita-one', '@fontsource-variable/space-grotesk']
-  .map((name) => readFileSync(`node_modules/${name}/LICENSE`, 'utf8'))
+const notices = [
+  'three',
+  '@fontsource/lilita-one',
+  '@fontsource-variable/space-grotesk',
+  'peerjs',
+  'qrcode',
+]
+  .map((name) =>
+    readFileSync(`node_modules/${name}/${name === 'qrcode' ? 'license' : 'LICENSE'}`, 'utf8'),
+  )
   .join('\n\n')
 
 export default defineConfig({
