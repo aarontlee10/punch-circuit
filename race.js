@@ -13,13 +13,21 @@ import {
   center,
 } from './course.js'
 
-function racer(index, skin) {
+function racer(index, skin, playerCount) {
   const row = Math.floor((index - 1) / 4)
   const lane = (index - 1) % 4
-  const x = index === 0 ? 0 : (lane - 1.5) * 3.13 + (row === 1 ? 0.35 : 0)
-  const s = index === 0 ? 0 : 2.48 - row * 2.48
+  const human = index < playerCount
+  const x =
+    playerCount > 1
+      ? (index - (playerCount - 1) / 2) * 3.25
+      : index === 0
+        ? 0
+        : (lane - 1.5) * 3.13 + (row === 1 ? 0.35 : 0)
+  const s = human ? 0 : 2.48 - row * 2.48
   return {
-    human: index === 0,
+    human,
+    index,
+    finishTime: 0,
     skin,
     x,
     s,
@@ -41,7 +49,7 @@ function racer(index, skin) {
     falls: 0,
     lane: x,
     phase: Math.random() * 6.28,
-    speed: index === 0 ? 10.75 : 8.25 + Math.random() * 2.2,
+    speed: human ? 10.75 : 8.25 + Math.random() * 2.2,
     delay: Math.random() * 0.55,
     reaction: Math.random(),
     avoidAt: -1,
@@ -50,19 +58,22 @@ function racer(index, skin) {
 }
 
 export class Race {
-  constructor(skin, report = () => {}) {
+  constructor(skin, report = () => {}, skins = [skin]) {
     this.report = report
-    this.racers = [racer(0, skin)]
-    for (let i = 1; i < 13; i++) this.racers.push(racer(i, (skin + 1 + ((i - 1) % 5)) % 6))
+    this.playerCount = skins.length
+    this.racers = skins.map((choice, i) => racer(i, choice, skins.length))
+    if (skins.length === 1) {
+      for (let i = 1; i < 13; i++) this.racers.push(racer(i, (skin + 1 + ((i - 1) % 5)) % 6, 1))
+    }
     this.time = 0
     this.finished = 0
     this.updateObstacles()
   }
   get rank() {
-    const hero = this.racers[0]
-    return (
-      hero.place || 1 + this.racers.slice(1).filter((bot) => bot.place || bot.s > hero.s).length
-    )
+    return this.rankOf(this.racers[0])
+  }
+  rankOf(hero) {
+    return hero.place || 1 + this.racers.filter((other) => other.place || other.s > hero.s).length
   }
   updateObstacles() {
     for (const section of sections) animateSection(section, this.time)
@@ -124,7 +135,7 @@ export class Race {
     r.vy = 5.6
     r.grounded = false
     r.coyote = 0
-    if (r.human) this.report('hit')
+    if (r.human) this.report('hit', r.index)
   }
   collide(r, dt) {
     const section = sections[segmentAt(r.s)]
@@ -185,7 +196,7 @@ export class Race {
       ) {
         r.lastPad = pad
         r.boost = 0.86
-        if (r.human) this.report('boost')
+        if (r.human) this.report('boost', r.index)
       }
     }
   }
@@ -204,15 +215,15 @@ export class Race {
         r.grace = 1.1
         r.lastPad = null
         r.avoidAt = -1
-        if (r.human) this.report('land')
-      } else if (stage > r.stage && r.human) this.report('stage')
+        if (r.human) this.report('land', r.index)
+      } else if (stage > r.stage && r.human) this.report('stage', r.index)
       r.stage = stage
       return
     }
     if (r.y < -0.35 && !r.falling) {
       r.falling = true
       r.falls++
-      if (r.human) this.report('fall')
+      if (r.human) this.report('fall', r.index)
     }
     if (r.y <= -rise) {
       r.s = Math.max(0, r.s) - turn
@@ -234,7 +245,7 @@ export class Race {
         r.vy = 10.45
         r.grounded = false
         r.coyote = r.jumpBuffer = 0
-        if (r.human) this.report('jump')
+        if (r.human) this.report('jump', r.index)
       }
       if (input.dive && !r.usedDive && r.y > -0.18) {
         r.usedDive = true
@@ -244,7 +255,7 @@ export class Race {
         r.vs = (ds || (!dx ? 1 : 0)) * 15
         r.vy = Math.max(2.95, r.vy * 0.45)
         r.grounded = false
-        if (r.human) this.report('dive')
+        if (r.human) this.report('dive', r.index)
       }
       if (!r.dive) {
         const accel = 1 - Math.exp(-dt * (r.grounded ? 16 : 6.6))
@@ -272,17 +283,20 @@ export class Race {
     if (!r.falling && r.y >= -0.1) this.collide(r, dt)
     if (r.s >= finish && !r.falling && r.y >= 0 && Math.abs(r.x) < 8.1) {
       r.place = ++this.finished
+      r.finishTime = this.time
       r.vx = r.vs = r.vy = r.dive = r.stun = 0
       r.y = 0
-      if (r.human) this.report('finish')
+      if (r.human) this.report('finish', r.index)
       else r.s = finish + 3 + Math.random() * 5
     }
   }
   tick(dt, input) {
     this.time += dt
     this.updateObstacles()
-    for (const racer of this.racers)
-      this.move(racer, racer.human ? input : this.botInput(racer), dt)
+    for (const racer of this.racers) {
+      const controls = Array.isArray(input) ? input[racer.index] : input
+      this.move(racer, racer.human && controls ? controls : this.botInput(racer), dt)
+    }
     for (let i = 0; i < this.racers.length; i++) {
       const a = this.racers[i]
       if (a.place || a.y < 0 || a.falling) continue

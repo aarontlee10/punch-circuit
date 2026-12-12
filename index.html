@@ -15,7 +15,7 @@
       <canvas id="world" aria-label="Punch Circuit 3D obstacle race"></canvas>
       <div id="sky-dots"></div>
       <div id="tools">
-        <button id="pair" title="Use a phone as a controller">
+        <button id="pair" aria-label="Play with phones" title="Connect up to four phones">
           <svg
             width="22"
             height="26"
@@ -26,7 +26,7 @@
           >
             <rect x="5" y="2" width="14" height="20" rx="3" />
             <path d="M10 18h4" /></svg
-          ><span id="pair-label">Phone</span>
+          ><span id="pair-label">Play with phones</span>
         </button>
         <button class="icon" id="sound" aria-label="Mute sound" title="Mute sound"></button>
         <button class="icon" id="fullscreen" aria-label="Full screen" title="Full screen"></button>
@@ -45,6 +45,7 @@
           <button class="icon" aria-label="Next racer" id="next"></button>
         </div>
       </section>
+      <div id="screens" hidden></div>
       <section id="hud" hidden>
         <div id="pointer" aria-hidden="true"></div>
         <div id="rank"></div>
@@ -75,7 +76,7 @@
     </main>
     <dialog id="pairing" aria-labelledby="pair-title">
       <button class="icon" id="pair-close" aria-label="Close pairing">×</button>
-      <h2 id="pair-title">Phone controller</h2>
+      <h2 id="pair-title">Phone lobby</h2>
       <div id="pair-body"></div>
       <button id="use-phone">Enter a code on this device</button>
     </dialog>

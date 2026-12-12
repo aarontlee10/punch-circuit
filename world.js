@@ -304,6 +304,7 @@ export function stadium() {
     ships.push(airship(scenery, Math.cos(angle) * 53, 7, Math.sin(angle) * 53, 1.46))
   }
   const characters = []
+  const followX = []
   const wake = Array.from({ length: 16 }, (_, i) => {
     const streak = box(
       scene,
@@ -347,6 +348,7 @@ export function stadium() {
       shade.rotation.order = 'YXZ'
       characters.push({ model, shade })
     }
+    followX.length = 0
     camera.position.set(0, 5.2, 8.3)
   }
   function resize(aspect) {
@@ -354,8 +356,8 @@ export function stadium() {
     camera.fov = aspect < 1 ? 72 : 56
     camera.updateProjectionMatrix()
   }
-  function update(race, dt, t) {
-    const hero = race.racers[0]
+  function update(race, dt, t, player = 0) {
+    const hero = race.racers[player]
     const end = hero.place > 0
     track.update(hero, race.time)
     scene.fog.color.setHex(skyColors[stageAt(hero.s)])
@@ -368,7 +370,7 @@ export function stadium() {
       const inAir = !r.grounded
       const dive = Math.max(0, Math.min(1, r.dive * 9))
       place(model.root, r.x, r.s, r.y)
-      model.root.visible = r.s > hero.s - 7 && r.s < hero.s + 45
+      model.root.visible = r.s > hero.s - 7 && r.s < hero.s + 45 && (!r.place || r === hero)
       const targetYaw = r.place ? 0 : Math.PI - Math.atan2(r.vx, Math.max(0, r.vs))
       model.root.rotation.y +=
         r.stun > 0 ? t * 14 : r.vs < -0.6 ? Math.atan2(r.vx, -r.vs) : targetYaw
@@ -389,7 +391,8 @@ export function stadium() {
     const smoothing = 1 - Math.exp(-dt * 9)
     const drop = Math.min(0, hero.y)
     const targetX = hero.x * 0.9
-    chase.x += (targetX - chase.x) * smoothing
+    const lastX = followX[player] ?? targetX
+    chase.x = followX[player] = lastX + (targetX - lastX) * smoothing
     chase.y = 5.42 + drop + Math.max(0, hero.y) * 0.38
     chase.z = end ? 6.2 : 7.88
     camera.lookAt(chase.x - 0.62, 1.28 + drop + Math.max(0, hero.y) * 0.21, end ? 0 : -3.6)

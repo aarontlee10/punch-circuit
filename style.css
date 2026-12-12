@@ -880,11 +880,11 @@ kbd {
   #pair {
     padding: 0 9px;
   }
+}
+@media (max-aspect-ratio: 1/1) {
   #pair-label {
     display: none;
   }
-}
-@media (max-aspect-ratio: 1/1) {
   #pair {
     width: 40px;
     height: 40px;
@@ -916,5 +916,317 @@ kbd {
   #notice {
     font-size: 17px;
     top: 25%;
+  }
+}
+
+#pairing {
+  width: min(580px, 94vw);
+  background: #f8fdff;
+}
+#pair-body:has(.join-side) {
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 20px;
+}
+.join-side,
+.roster-side {
+  display: grid;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  justify-items: center;
+}
+.roster-side h3,
+#room-start,
+.seat {
+  font: 21px 'Lilita One';
+  margin: 0;
+}
+#room-start {
+  width: 100%;
+  font-size: 24px;
+  height: 50px;
+  margin-top: 5px;
+}
+#room-start:disabled {
+  filter: grayscale(1);
+  opacity: 0.6;
+  cursor: default;
+  transform: none;
+}
+#seats {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+}
+.seat {
+  background: #e8f0fb;
+  color: #60718f;
+  display: flex;
+  align-items: center;
+  padding: 5px 9px;
+  height: 44px;
+  border-radius: 15px;
+  gap: 12px;
+}
+.seat b,
+.standing > span:first-child {
+  font-weight: 400;
+  color: white;
+  background: var(--ink);
+  padding: 4px 10px;
+  border-radius: 11px;
+}
+.seat.joined,
+.standing {
+  background: #fff;
+  color: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--ink);
+  border-left: 13px solid var(--racer-color);
+}
+.seat button {
+  margin-left: auto;
+  width: 32px;
+  height: 32px;
+  font-size: 26px;
+}
+.room-help {
+  grid-column: 1/-1;
+  max-width: 440px;
+}
+#remote-note:empty {
+  display: none;
+}
+#remote-note {
+  font: 680 17px 'Space Grotesk Variable';
+}
+#status {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  white-space: nowrap;
+}
+#status::before {
+  content: '';
+  width: 0.86em;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--racer-color, white);
+  border: 2px solid white;
+}
+#remote-stick span {
+  background: var(--racer-color, white);
+}
+@media (max-width: 550px) {
+  #pair-body:has(.join-side) {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .roster-side {
+    max-width: 300px;
+  }
+  #qr {
+    max-width: min(175px, 34vh);
+  }
+  #seats {
+    grid-template-columns: 1fr 1fr;
+  }
+  .seat {
+    font-size: 16px;
+    gap: 5px;
+    padding: 4px;
+  }
+  .seat.joined {
+    border-left-width: 7px;
+  }
+  .seat b {
+    padding: 4px;
+  }
+  #remote header {
+    gap: 5px;
+  }
+}
+@media (max-height: 450px) {
+  #remote-note {
+    grid-column: 1/-1;
+  }
+  #remote-menu {
+    gap: 8px 16px;
+  }
+  #remote-menu h2 {
+    font-size: 23px;
+  }
+  #remote .big {
+    font-size: 25px;
+  }
+}
+#screens {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  pointer-events: none;
+}
+.pane,
+.leaderboard {
+  position: relative;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 2px var(--ink);
+  font-size: clamp(15px, 1.5vw, 26px);
+}
+.multiplayer #hud :is(#rank, #pointer, #tracker, #keys, #notice, #level, #touch) {
+  display: none !important;
+}
+.multiplayer #clock {
+  top: 12px;
+  font-size: clamp(15px, 1.5vw, 25px);
+}
+.multiplayer #callout {
+  top: 48%;
+}
+.multiplayer #tools {
+  top: 12px;
+  right: 12px;
+  gap: 8px;
+}
+.multiplayer #tools .icon {
+  width: clamp(32px, 3vw, 46px);
+  font-size: clamp(14px, 1.4vw, 24px);
+}
+.player-tag,
+.pane-progress,
+.player-message {
+  position: absolute;
+  color: white;
+  background: var(--ink);
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+  box-shadow: 0 3px #10245155;
+}
+.player-tag {
+  top: 12px;
+  left: 12px;
+  padding: 0.35em 0.7em;
+  border: 2px solid white;
+  border-left: 12px solid var(--racer-color);
+}
+.player-tag b,
+.standing b {
+  font-weight: 400;
+}
+.player-tag span {
+  color: var(--gold);
+}
+.pane:nth-child(2) .player-tag {
+  left: clamp(54px, 5vw, 85px);
+}
+.pane-progress {
+  bottom: 12px;
+  left: 12px;
+  padding: 0.42em 0.76em;
+  font-size: 0.82em;
+}
+.pane-progress div {
+  width: min(10vw, 140px);
+  background: #ffffff40;
+  height: 0.6em;
+  border-radius: 1em;
+  overflow: hidden;
+}
+.pane-progress i {
+  display: block;
+  height: 100%;
+  background: var(--racer-color);
+}
+.player-message {
+  top: 21%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.3em 0.7em;
+  white-space: nowrap;
+}
+.player-message:empty {
+  display: none;
+}
+.player-arrow {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  width: 1.4em;
+  height: 1.1em;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  background: var(--ink);
+}
+.player-arrow::after {
+  content: '';
+  position: absolute;
+  inset: 3px 5px 5px;
+  clip-path: inherit;
+  background: var(--racer-color);
+}
+.leaderboard {
+  background: linear-gradient(150deg, #102451, #25468a);
+  color: white;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+.leaderboard h3 {
+  margin: 0 0 0.25em;
+  font-size: 1.7em;
+  text-transform: uppercase;
+}
+.standing {
+  width: min(90%, 23em);
+  margin: 0.35em auto 0;
+  border-radius: 0.75em;
+  padding: 0.45em 0.7em;
+  display: grid;
+  align-items: center;
+  grid-template-columns: 3em 1fr auto;
+  gap: 0.6em;
+  text-align: left;
+  font: clamp(14px, 1.5vw, 23px) 'Lilita One';
+}
+.standing > span:first-child {
+  text-align: center;
+  padding: 0.2em;
+}
+#info .standing {
+  width: 100%;
+  font-size: clamp(14px, 4vw, 21px);
+}
+@media (orientation: portrait) {
+  .pane:nth-child(2) .player-tag {
+    left: 12px;
+  }
+  .pane:first-child:has(~ .pane:nth-child(3)) .player-tag,
+  .pane:nth-child(2):has(~ .pane:nth-child(3)) .player-tag {
+    top: 59px;
+  }
+}
+@media (max-width: 800px) {
+  .multiplayer #tools :is(#fullscreen, #sound) {
+    display: none;
+  }
+  .player-tag {
+    font-size: 13px;
+    left: 6px;
+    border-left-width: 7px;
+    padding: 5px;
+  }
+  .pane-progress {
+    bottom: 7px;
+    left: 7px;
+  }
+  .standing {
+    font-size: 12px;
+    gap: 5px;
+    border-left-width: 6px;
+  }
+  .player-message {
+    top: 32%;
+    font-size: 13px;
   }
 }

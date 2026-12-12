@@ -1,18 +1,11 @@
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { palette } from './palette.js'
 
 export const ink = 0x172952,
   white = 0xfffdf4,
   red = 0xff314b,
   gold = 0xffc314
-export const palette = [
-  ['Spark', 0xffbb05, 0xff3042, 0x49faff],
-  ['Blitz', 0x8753ff, 0x37eccc, 0xfaff7c],
-  ['Echo', 0x00dbcd, 0xff5d45, 0x75f8ff],
-  ['Pip', 0xff4f89, 0xffca02, 0x94fff8],
-  ['Comet', 0x4b91ff, 0xfa3756, 0x92ffdb],
-  ['Dash', 0x9edc18, 0x6644ff, 0xffff98],
-]
 const materials = new Map()
 const geometries = new Map()
 export function material(color, shiny = false) {

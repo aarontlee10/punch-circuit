@@ -2,7 +2,7 @@
 
 [Play in your browser](https://aarontlee10.github.io/punch-circuit/)
 
-Pick a robot and race 12 computer-controlled rivals up a 3,072-meter spiral tower. The 16 turns span eight stages with moving platforms, split bridges, fans, sliding gates, hurdles, bumpers, pistons, and spinning bars. A clean run takes roughly five minutes.
+Race up a 3,072-meter spiral tower with two to four players on one screen, or take on 12 computer-controlled rivals solo. The 16 turns span eight stages with moving platforms, split bridges, fans, sliding gates, hurdles, bumpers, pistons, and spinning bars. A clean run takes roughly five minutes.
 
 ## Controls
 
@@ -17,16 +17,21 @@ Pair a Bluetooth controller in your device settings, focus the game in your brow
 
 Dive in midair for extra distance and run over mint arrows to accelerate. If you fall, steer toward the track below. You can land on an earlier turn, miss it and drop farther, or catch the wide return ramp beneath the start. Your tower best time and racer selection are stored in your browser.
 
-## Use a phone as the controller
+## Play with phones
 
-Open the game on the main screen, select **Phone**, and scan the QR code with your phone. You can also open the game on the phone, choose **Phone → Enter a code on this device**, and enter the eight characters from the main screen.
+1. Open [Punch Circuit](https://aarontlee10.github.io/punch-circuit/) on the shared display and choose **Play with phones**.
+2. Scan the same QR code on each phone. For manual pairing, open the game on the phone, tap the phone icon, choose **Enter a code on this device** and type the eight characters shown on the shared display.
+3. Use the arrows on each phone to choose a robot. Check the player number and color on the shared display.
+4. Choose **Start race** on the shared display or Player 1’s phone. A single phone starts a solo race with bots. Two to four phones start a split-screen race against one another.
 
-Choose a racer and tap **Play** on your phone. Drag the stick to steer, tap **Jump** or **Dive**, and use **Ⅱ** to pause. Keep the phone page open. If a connection drops, the game pauses and you can reconnect with the same code.
+Drag the stick to steer and tap **Jump** or **Dive**. Keep the phone page open. Anyone can pause or resume. Player 1 or the shared display can restart or return to the menu. Each pane follows its own racer. With three players the fourth pane shows live standings. The results appear after everyone finishes.
 
-Pairing uses PeerJS Cloud for signaling and a WebRTC data channel for controls. Both devices need internet access for pairing. Use the same Wi-Fi network if a direct connection fails.
+If a controller disconnects, the race pauses. Reconnect from the same phone tab with the original code to recover your racer. If the group resumes without you, the computer drives your racer until you rejoin. Return to the main menu to add or remove players.
+
+Pairing uses PeerJS Cloud for signaling and WebRTC data channels for controls. Everyone needs internet access for pairing. Try the same Wi-Fi network if a direct connection fails.
 
 ## Development
 
-Use Node.js 24 and npm. Run `npm ci` and `npm run dev` for local development.
+Use Node.js 24 and npm. Run `npm ci` and `npm run dev` for local development. Run `npm test` to check the lobby, controller input and race results.
 
 `npm run build` bundles Three.js, the game, and its fonts into a standalone `dist/index.html`. Open it directly in a WebGL 2 browser for offline play. GitHub Actions builds and publishes that file to GitHub Pages on pushes to `main`.

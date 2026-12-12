@@ -1,7 +1,8 @@
-import { phoneHost } from './phone.js'
+import { phoneHost } from './host.js'
+import { format, ordinal, standings, splitScreen } from './split.js'
 import { Controller } from './controller.js'
 import * as THREE from 'three'
-import { palette } from './models.js'
+import { palette } from './palette.js'
 import { showroom, stadium } from './world.js'
 import { Race } from './race.js'
 import { finish, stageAt, stages, turn } from './course.js'
@@ -62,15 +63,11 @@ export async function startGame() {
   const analog = { x: 0, s: 0 }
   let jump = false,
     dive = false
-  const ordinal = (n) => n + (['th', 'st', 'nd', 'rd'][n < 11 ? n : 0] || 'th')
-  function format(seconds) {
-    const centiseconds = Math.round(seconds * 100)
-    const minutes = Math.floor(centiseconds / 6000)
-    return minutes + ':' + ((centiseconds % 6000) / 100).toFixed(2).padStart(5, '0')
-  }
+  const screens = splitScreen(renderer)
   function resize() {
     renderer.setSize(innerWidth, innerHeight, false)
     const aspect = innerWidth / innerHeight
+    screens.resize()
     lobby.resize(aspect)
     stadiumView?.resize(aspect)
   }
@@ -84,11 +81,18 @@ export async function startGame() {
   await document.fonts.load('100px "Lilita One"')
   drawLogo()
 
-  function select(change) {
-    selected = (selected + change + palette.length) % palette.length
+  function pick(skin) {
+    if (selected === skin) return
+    selected = skin
     lobby.pick(selected)
     $('racer').textContent = palette[selected][0]
     write('skin', selected)
+  }
+  function select(change) {
+    if (room.seats.length) {
+      room.cycle(0, change)
+      room.refresh()
+    } else pick((selected + change + palette.length) % palette.length)
     tone('tap')
   }
   $('prev').onclick = () => select(-1)
@@ -112,16 +116,21 @@ export async function startGame() {
   })
   function resetInput() {
     keys.clear()
+    room.clearInputs()
     jump = dive = false
     analog.x = analog.s = 0
     $('stick').firstElementChild.style.transform = ''
   }
   function changeState(next) {
     state = next
+    if (next === 'menu') room.unlock()
     const inMenu = next === 'menu' || next === 'help'
     game.dataset.state = inMenu ? 'menu' : next
     $('menu').hidden = !inMenu
     $('hud').hidden = inMenu || next === 'result'
+    const multi = !inMenu && race?.playerCount > 1
+    game.classList.toggle('multiplayer', multi)
+    $('screens').hidden = !multi || $('hud').hidden
     $('pair').hidden = !inMenu
     $('pause').hidden = !['countdown', 'race'].includes(next)
     $('shade').hidden = !['help', 'pause', 'result'].includes(next)
@@ -130,6 +139,7 @@ export async function startGame() {
     $('hud').inert = !$('shade').hidden
     if (next !== 'race') resetInput()
     if ($('shade').hidden) document.activeElement.blur()
+    room.refresh()
     padChoice = 0
     highlightChoice()
   }
@@ -157,7 +167,7 @@ export async function startGame() {
     const rows = labels.map(
       (label, i) => `<div class="row">${label}<kbd>${controls[i]}</kbd></div>`,
     )
-    return `<p>Race 12 rivals up 16 turns of the tower.</p>
+    return `<p>Race up 16 turns solo against 12 bots or with friends using Play with phones.</p>
     ${rows.join('')}
     <p class="tip">Jump the bars and dive across gaps. If you fall, steer onto a lower track and keep climbing.</p>
     <p class="pad-tip">${
@@ -183,6 +193,7 @@ export async function startGame() {
   }
   function result() {
     changeState('result')
+    if (race.playerCount > 1) return dialog('Race results', standings(race), start, 'Race again')
     const place = race.rank,
       falls = race.racers[0].falls
     const record = !best || race.time < best
@@ -199,14 +210,19 @@ export async function startGame() {
       'Race again',
     )
   }
-  function report(event) {
+  function report(event, index = 0) {
     tone(event)
     const notices = {
       boost: 'Boost!',
       fall: 'Steer to a lower track!',
       land: 'Back on track!',
-      stage: stages[stageAt(race.racers[0].s)][0],
+      stage: stages[stageAt(race.racers[index].s)][0],
       hit: 'Ouch!',
+    }
+    if (race.playerCount > 1) {
+      if (notices[event]) screens.notify(index, notices[event], race.time + 1)
+      if (event === 'finish') room.refresh()
+      if (race.finished < race.playerCount) return
     }
     if (notices[event]) {
       $('notice').textContent = notices[event]
@@ -215,13 +231,17 @@ export async function startGame() {
     if (event === 'finish') {
       finishTime = 1.25
       $('notice').textContent = ''
-      $('callout').textContent = ordinal(race.rank)
+      $('callout').textContent = race.playerCount > 1 ? '' : ordinal(race.rank)
       changeState('finish')
     }
   }
   function start() {
+    if ($('pairing').open) $('pairing').close()
+    const skins = room.seats.length ? room.seats.map((seat) => seat.skin) : [selected]
+    room.locked = true
+    race = new Race(selected, report, skins)
+    screens.reset(race)
     changeState('countdown')
-    race = new Race(selected, report)
     stadiumView ??= stadium()
     stadiumView.start(race.racers)
     stadiumView.resize(innerWidth / innerHeight)
@@ -235,6 +255,8 @@ export async function startGame() {
     updateHud()
   }
   function updateHud() {
+    $('clock').textContent = format(race.time)
+    if (race.playerCount > 1) return
     const hero = race.racers[0]
     pointer.set(hero.x, hero.y + 2.49, 0).project(stadiumView.camera)
     $('pointer').style.left = (pointer.x + 1) * 50 + '%'
@@ -248,10 +270,9 @@ export async function startGame() {
       $('rank').innerHTML = rank + ' <small>/ 13</small>'
       $('rank').dataset.rank = rank
     }
-    $('clock').textContent = format(race.time)
     $('meter').firstElementChild.style.width =
       Math.max(0, Math.min(100, (race.racers[0].s / finish) * 100)) + '%'
-    $('keys').hidden = phone.connected || race.time > 5.5
+    $('keys').hidden = room.connected || race.time > 5.5
   }
   $('play').onclick = start
   $('help').onclick = help
@@ -336,17 +357,28 @@ export async function startGame() {
     } else if (state === 'race') {
       accumulator += dt
       while (accumulator >= 1 / 120 && state === 'race') {
-        race.tick(1 / 120, {
-          x:
-            phone.x +
-            controller.x +
-            analog.x +
-            key('ArrowRight', 'KeyD') -
-            key('ArrowLeft', 'KeyA'),
-          s: phone.s + controller.s + analog.s + key('ArrowUp', 'KeyW') - key('ArrowDown', 'KeyS'),
-          jump,
-          dive,
-        })
+        const inputs = room.seats.map((seat) => (seat.link ? seat : null))
+        if (inputs[0] || race.playerCount === 1) {
+          const first = inputs[0]
+          inputs[0] = {
+            x:
+              (first?.x || 0) +
+              controller.x +
+              analog.x +
+              key('ArrowRight', 'KeyD') -
+              key('ArrowLeft', 'KeyA'),
+            s:
+              (first?.s || 0) +
+              controller.s +
+              analog.s +
+              key('ArrowUp', 'KeyW') -
+              key('ArrowDown', 'KeyS'),
+            jump: jump || first?.jump,
+            dive: dive || first?.dive,
+          }
+        }
+        race.tick(1 / 120, inputs)
+        for (const seat of room.seats) seat.jump = seat.dive = false
         jump = dive = false
         accumulator -= 1 / 120
       }
@@ -438,46 +470,75 @@ export async function startGame() {
       if (pressed.length) handlePad(pressed)
     }
   }
-  const phone = phoneHost(
-    (action) => {
+  const room = phoneHost({
+    getState: () => state,
+    getPlace: (i) => (room.locked ? race.racers[i]?.place || 0 : 0),
+    getSkin: () => selected,
+    onRoster: pick,
+    onConnection(index, code, available) {
+      if (race.racers[index]?.place) return
+      if (!available) pause()
+      if (state !== 'pause') return
+      const absent = room.seats.flatMap((seat, i) =>
+        !seat.link && !race.racers[i].place ? ['P' + (i + 1)] : [],
+      )
+      const away = room.seats.flatMap((seat, i) =>
+        seat.link && seat.asleep && !race.racers[i].place ? ['P' + (i + 1)] : [],
+      )
+      if (absent.length) {
+        $('info').textContent =
+          absent.join(', ') +
+          ' disconnected. Rejoin with ' +
+          code +
+          ' or resume ' +
+          (race.playerCount > 1 ? 'to let the computer drive.' : 'with another control.')
+      } else if (away.length) {
+        $('info').textContent =
+          away.join(', ') + ' left the controller screen. Reopen it to keep racing.'
+      } else $('info').textContent = 'All phones connected. Ready to resume.'
+    },
+    onAction(action, index) {
       if (action === 'pause') return pause()
       if (state === 'race' || state === 'countdown') {
-        if (action === 'jump') jump = true
-        if (action === 'dive') dive = true
+        if (action === 'jump' || action === 'dive') room.seats[index][action] = true
         return
       }
       if (state === 'finish') return
-      if (action === 'menu') return $('quit').click()
+      if (state === 'menu' && (action === 'left' || action === 'right')) {
+        room.cycle(index, action === 'left' ? -1 : 1)
+        tone('tap')
+        return
+      }
+      if (action === 'play' && state === 'pause') return resume()
+      if (index !== 0) return
+      if (action === 'menu' && ['help', 'pause', 'result'].includes(state)) return $('quit').click()
       if (action === 'restart' && state === 'pause') return start()
-      if (action === 'play') return state === 'pause' ? resume() : start()
-      if (state === 'menu') {
-        if (action === 'left') select(-1)
-        if (action === 'right') select(1)
-        if (action === 'help') help()
+      if (action === 'play') return start()
+      if (action === 'help' && state === 'menu') {
+        if ($('pairing').open) $('pairing').close()
+        help()
       }
     },
-    () => {
-      if (state === 'race' || state === 'countdown') {
-        pause()
-        $('info').textContent = 'Phone controller paused. Reconnect or resume with another control.'
-      }
-    },
-    () => state + '|' + palette[selected][0],
-  )
+  })
   function frame(now) {
     pollControllers()
     const dt = Math.min(0.1, (now - lastFrame) / 1000)
     lastFrame = now
     if (state !== 'pause') time += dt
     const menu = state === 'menu' || state === 'help'
-    const view = menu ? lobby : stadiumView
-    if (menu) lobby.update(time, selected)
-    else if (state !== 'pause') {
-      simulate(dt)
-      stadiumView.update(race, dt, time)
+    if (menu) {
+      lobby.update(time, selected)
+      renderer.render(lobby.scene, lobby.camera)
+    } else {
+      if (state !== 'pause') simulate(dt)
+      if (race.playerCount > 1)
+        screens.render(stadiumView, race, state === 'pause' ? 0 : dt, time, room)
+      else {
+        if (state !== 'pause') stadiumView.update(race, dt, time)
+        renderer.render(stadiumView.scene, stadiumView.camera)
+      }
       updateHud()
     }
-    renderer.render(view.scene, view.camera)
     requestAnimationFrame(frame)
   }
   requestAnimationFrame(frame)
