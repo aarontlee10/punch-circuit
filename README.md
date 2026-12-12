@@ -2,7 +2,7 @@
 
 [Play in your browser](https://aarontlee10.github.io/punch-circuit/)
 
-Pick a robot and race 12 computer-controlled rivals across a floating obstacle course. Time your jumps over sweepers, dodge the pistons, and use the mint boost pads to pull ahead.
+Pick a robot and race 12 computer-controlled rivals up a 3,072-meter spiral tower. The 16 turns span eight stages with moving platforms, split bridges, fans, sliding gates, hurdles, bumpers, pistons, and spinning bars. A clean run takes roughly five minutes.
 
 ## Controls
 
@@ -15,7 +15,7 @@ Pick a robot and race 12 computer-controlled rivals across a floating obstacle c
 
 Pair a Bluetooth controller in your device settings, focus the game in your browser, and press a button. In menus, use left and right to pick a racer, up and down to highlight a choice, the bottom face button to confirm, and the right face button to go back. A disconnected active controller pauses the race. Button names vary by device. The game uses the browser's standard Gamepad mapping.
 
-Dive in midair for extra distance. Crossing a mint checkpoint line saves your respawn point. Your best time and racer selection are stored in your browser.
+Dive in midair for extra distance and run over mint arrows to accelerate. If you fall, steer toward the track below. You can land on an earlier turn, miss it and drop farther, or catch the wide return ramp beneath the start. Your tower best time and racer selection are stored in your browser.
 
 ## Use a phone as the controller
 

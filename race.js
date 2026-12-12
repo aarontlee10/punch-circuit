@@ -1,57 +1,18 @@
-// Course coordinates use s for distance down the track and x for lateral position.
-const blue = 0x288ced,
-  violet = 0x805ceb,
-  cyan = 0x10b6db
-export const finish = 213
-export const decks = [
-  [-7, 32, 16, 0, blue],
-  [35.3, 67, 16, 0, cyan],
-  [70.5, 78, 6.8, -4.1, violet],
-  [70.5, 78, 6.8, 4.1, violet],
-  [81.4, 110, 16, 0, blue],
-  [113.8, 122, 10, -2.7, cyan],
-  [125.5, 133.4, 10, 2.7, violet],
-  [137, 166, 16, 0, cyan],
-  [169.5, 178, 6.5, -4, violet],
-  [169.5, 178, 6.5, 4, violet],
-  [181.7, 225, 16, 0, blue],
-]
-export const sweeps = [
-  [18, 7.5, 1.24, 0.4],
-  [55, 7.52, -1.55, 2.5],
-  [93, 7.53, 1.79, 1],
-  [103, 7.51, -1.45, -0.5],
-  [154, 7.52, -1.84, 0.6],
-  [201, 7.5, 1.89, 1.55],
-]
-export const punches = [
-  [42, -1, 0],
-  [48, 1, 1.36],
-  [144, 1, 0.92],
-  [149, -1, 2.2],
-  [188, -1, 2.68],
-  [194, 1, 1.42],
-]
-export const pads = [
-  [-4, 26],
-  [4, 26],
-  [0, 61],
-  [-4, 107],
-  [3, 160],
-  [-3, 160],
-  [4, 207],
-  [-4, 207],
-]
-export const checkpoints = [0, 36.8, 83.2, 138.8, 183.3]
-const edges = [32, 67, 78, 110, 122, 133.4, 166, 178]
-const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
+import {
+  animateSection,
+  sections,
+  clamp,
+  segmentAt,
+  stageAt,
+  finish,
+  floorAt,
+  turn,
+  rise,
+  radius,
+  platformAt,
+  center,
+} from './course.js'
 
-export function floorAt(x, s) {
-  return decks.some(
-    ([start, end, width, center]) =>
-      s >= start - 0.12 && s <= end + 0.12 && Math.abs(x - center) < width / 2 + 0.09,
-  )
-}
 function racer(index, skin) {
   const row = Math.floor((index - 1) / 4)
   const lane = (index - 1) % 4
@@ -74,7 +35,8 @@ function racer(index, skin) {
     stun: 0,
     grace: 0,
     jumpBuffer: 0,
-    checkpoint: 0,
+    stage: 0,
+    falling: false,
     place: 0,
     falls: 0,
     lane: x,
@@ -83,7 +45,7 @@ function racer(index, skin) {
     delay: Math.random() * 0.55,
     reaction: Math.random(),
     avoidAt: -1,
-    lastPad: -1,
+    lastPad: null,
   }
 }
 
@@ -94,8 +56,6 @@ export class Race {
     for (let i = 1; i < 13; i++) this.racers.push(racer(i, (skin + 1 + ((i - 1) % 5)) % 6))
     this.time = 0
     this.finished = 0
-    this.angles = sweeps.map((a) => a[3])
-    this.extensions = punches.map(() => 1.6)
     this.updateObstacles()
   }
   get rank() {
@@ -105,50 +65,54 @@ export class Race {
     )
   }
   updateObstacles() {
-    for (const [i, [, , rate, phase]] of sweeps.entries()) this.angles[i] = this.time * rate + phase
-    for (const [i, [, , phase]] of punches.entries()) {
-      const cycle = Math.sin(this.time * 2.57 + phase)
-      this.extensions[i] = 1.41 + 8.38 * clamp((cycle + 0.08) * 1.55, 0, 1)
-    }
+    for (const section of sections) animateSection(section, this.time)
   }
   botInput(r) {
     if (this.time < r.delay) return { x: 0, s: 0 }
-    let lane = r.lane + Math.sin(r.s * 0.211 + r.phase) * 0.94
-    const sign = Math.sign(r.lane)
-    if ((r.s > 57 && r.s < 84) || (r.s > 156 && r.s < 184))
-      lane = sign * (3.46 + 0.71 * Math.sin(r.phase))
-    if (r.s > 104 && r.s <= 117) lane = -1.57 + r.lane * 0.26
-    if (r.s > 117 && r.s <= 135) lane = 1.76 + r.lane * 0.29
-    for (const [s, side] of punches) {
-      if (r.s > s - 7.8 && r.s < s + 1) lane = -side * 3.35 + r.lane * 0.31
+    const section = sections[segmentAt(r.s)]
+    let lane = r.lane + Math.sin(r.s * 0.211 + r.phase) * 0.86
+    const sign = Math.sign(r.lane) || 1
+    const next = sections[segmentAt(r.s + 7)]
+    const layout = next !== section && next.type === 'fork' ? next : section
+    if (layout.type === 'fork') lane = sign * 3.35
+    if (['islands', 'weave', 'bridges', 'ferry'].includes(layout.type)) lane = r.lane * 0.08
+    if (section.type === 'weave') {
+      const pos = r.s - section.start
+      const side = Math.sign(section.decks[1].x)
+      lane = side * (pos < 15.5 || pos > 26 ? 3.65 : -3.65)
     }
-    let jump = false
-    const edge = edges.find((e) => e >= r.s - 0.3)
-    if (edge !== undefined && edge - r.s < 1.12 + r.reaction * 0.83 && r.grounded) jump = true
-    for (const [i, [s]] of sweeps.entries()) {
-      if (Math.abs(s - r.s) > 6) continue
-      if (Math.abs(lane) < 2.25) lane = sign * 2.75
-      const angle = this.angles[i] + sweeps[i][2] * 0.23
-      const nearBar = Math.abs((r.s + 2.14 - s) * Math.cos(angle) - r.x * Math.sin(angle)) < 1.18
-      if (nearBar && r.grounded && r.avoidAt !== s && Math.sin(r.phase + s + r.falls) > -0.42) {
+    if (layout.type === 'slalom') lane = sign * 3.54
+    if (layout.type === 'wind') lane = 0
+    let jump =
+      r.grounded &&
+      section.gaps.some(({ at }) => at - r.s > -0.2 && at - r.s < 1.5 + r.reaction * 0.71)
+    for (const o of section.obstacles) {
+      const ahead = o.s - r.s
+      if (o.kind === 'punch' && ahead > -1 && ahead < 10) lane = -o.side * 4.17 + r.lane * 0.24
+      if (o.kind === 'gate' && ahead > -1.2 && ahead < 10) {
+        const future = Math.sin((this.time + ahead / r.speed) * o.speed + o.phase) * o.side
+        lane = (future > 0 ? -1 : 1) * 4.5
+      }
+      if (
+        o.kind === 'bumper' &&
+        ahead > 0 &&
+        ahead < 4.1 &&
+        Math.abs(r.x - o.x) < 2.1 &&
+        r.grounded
+      )
         jump = true
-        r.avoidAt = s
+      if (o.kind === 'hurdle' && ahead > 0 && ahead < 3.65 && r.grounded) jump = true
+      if (o.kind !== 'spin' || Math.abs(ahead) > 7.7) continue
+      if (r.falls >= 2 || Math.abs(lane) < 2.25) lane = sign * 2.75
+      const angle = o.angle + o.speed * o.side * 0.23
+      const nearBar = Math.abs((2.14 - ahead) * Math.cos(angle) - r.x * Math.sin(angle)) < 1.17
+      if (nearBar && r.grounded && r.avoidAt !== o.s && Math.sin(r.phase + o.s + r.falls) > -0.56) {
+        jump = true
+        r.avoidAt = o.s
       }
     }
-    return { x: clamp((lane - r.x) * 0.36, -0.85, 0.85), s: 1, jump }
-  }
-  respawn(r) {
-    r.s = checkpoints[r.checkpoint]
-    r.x = r.human ? 0 : r.lane * 0.83
-    r.y = 0
-    r.vx = r.vy = r.vs = r.dive = r.stun = r.boost = 0
-    r.grace = 1.1
-    r.usedDive = false
-    r.grounded = true
-    r.coyote = 0.1
-    r.falls++
-    r.avoidAt = -1
-    if (r.human) this.report('respawn')
+    if (r.falling) lane = 0
+    return { x: clamp((lane - r.x) * 0.43, -0.92, 0.92), s: 1, jump }
   }
   hit(r, vx, vs) {
     if (r.grace > 0) return
@@ -162,40 +126,98 @@ export class Race {
     r.coyote = 0
     if (r.human) this.report('hit')
   }
-  collide(r) {
-    for (const [i, [s, length, rate]] of sweeps.entries()) {
-      const along = r.s - s
-      if (Math.abs(along) > length + 1 || r.y < -0.2) continue
-      const distance = Math.hypot(along, r.x)
-      if (distance < 1.19 && r.y < 1.36) {
-        const side = Math.sign(r.x) || 1
-        r.x += side * (1.195 - distance)
-        r.vx = side * 3
+  collide(r, dt) {
+    const section = sections[segmentAt(r.s)]
+    for (const o of section.obstacles) {
+      const delta = r.s - o.s
+      if (Math.abs(delta) > 10.5) continue
+      // Resolve contacts in the same tangent frame used by the 3D obstacle.
+      const along = (radius + r.x) * Math.sin(delta / radius)
+      const lateral = (radius + r.x) * Math.cos(delta / radius) - radius
+      if (o.kind === 'wind' && Math.abs(along) < 8) {
+        r.x += o.side * (r.grounded ? 3.5 : 5.25) * dt
+        continue
       }
-      if (r.y > 1.05 || r.grace > 0) continue
-      const angle = this.angles[i]
-      const u = Math.cos(angle),
-        v = Math.sin(angle)
-      const span = clamp(r.x * u + along * v, -length, length)
-      if (Math.hypot(r.x - span * u, along - span * v) < 0.747) {
-        const direction = Math.sign(rate * span) || 1
-        this.hit(r, -v * direction * 12, u * direction * 10 - 2.35)
+      if (o.kind === 'spin') {
+        const distance = Math.hypot(along, lateral)
+        if (distance < 1.19 && r.y < 1.36) {
+          const side = Math.sign(r.x) || 1
+          r.x += side * (1.195 - distance)
+          r.vx = side * 3
+        }
+        if (r.y > 1.05 || r.grace > 0) continue
+        const u = Math.cos(o.angle),
+          v = Math.sin(o.angle)
+        const span = clamp(lateral * u + along * v, -7.5, 7.5)
+        if (Math.hypot(lateral - span * u, along - span * v) < 0.747) {
+          const dir = Math.sign(o.side * span) || 1
+          this.hit(r, -v * dir * 11, u * dir * 10 - 2.35)
+        }
+      }
+      if (o.kind === 'punch' && Math.abs(along) < 1.62 && r.y < 2.31) {
+        const contact = 8.03 - o.amount - 1.03
+        if (r.x * o.side > contact && r.x * o.side < 8.5) {
+          r.x = o.side * contact
+          this.hit(r, -o.side * 11.2, -1.7)
+        }
+      }
+      if (
+        o.kind === 'hurdle' &&
+        Math.abs(along) < 0.65 &&
+        r.y < 1.03 &&
+        Math.abs(r.x - o.x) < (o.x === 0 ? 7.96 : 3.16)
+      ) {
+        this.hit(r, 0, -4)
+      }
+      if (o.kind === 'bumper' && r.y < 1.32 && Math.hypot(r.x - o.x, along) < 1.83) {
+        this.hit(r, (Math.sign(r.x - o.x) || 1) * 8.6, -2.8)
+      }
+      if (o.kind === 'gate' && Math.abs(along) < 1.1 && Math.abs(r.x - o.x) < 2.65 && r.y < 2.95) {
+        this.hit(r, (Math.sign(r.x - o.x) || 1) * 9.5, -3.25)
       }
     }
-    for (const [i, [s, side]] of punches.entries()) {
-      if (Math.abs(s - r.s) > 1.62 || r.y > 2.31 || r.y < -0.25) continue
-      const contact = 8.03 - this.extensions[i] - 1.03
-      if (side * r.x > contact && side * r.x < 8.5) {
-        r.x = side * contact
-        this.hit(r, -side * 11.2, -1.7)
-      }
-    }
-    for (const [i, [x, s]] of pads.entries()) {
-      if (Math.abs(r.s - s) < 1.78 && Math.abs(x - r.x) < 1.85 && r.grounded && r.lastPad !== i) {
-        r.lastPad = i
+    for (const pad of section.pads) {
+      if (
+        r.grounded &&
+        r.lastPad !== pad &&
+        Math.abs(r.x - pad.x) < 1.85 &&
+        Math.abs(r.s - pad.s) < 1.78
+      ) {
+        r.lastPad = pad
         r.boost = 0.86
         if (r.human) this.report('boost')
       }
+    }
+  }
+  // A turn spans exactly one revolution. Changing coordinates here keeps the
+  // same world position, velocity and camera while dropping to the track below.
+  land(r, previous) {
+    r.grounded = false
+    if (r.y > 0 || r.vy > 0) return
+    if (previous >= -0.016 && floorAt(r.x, r.s, this.time)) {
+      r.grounded = true
+      r.y = r.vy = 0
+      if (!r.dive) r.usedDive = false
+      const stage = stageAt(r.s)
+      if (r.falling) {
+        r.falling = false
+        r.grace = 1.1
+        r.lastPad = null
+        r.avoidAt = -1
+        if (r.human) this.report('land')
+      } else if (stage > r.stage && r.human) this.report('stage')
+      r.stage = stage
+      return
+    }
+    if (r.y < -0.35 && !r.falling) {
+      r.falling = true
+      r.falls++
+      if (r.human) this.report('fall')
+    }
+    if (r.y <= -rise) {
+      r.s = Math.max(0, r.s) - turn
+      r.y += rise
+      this.land(r, previous + rise)
     }
   }
   move(r, input, dt) {
@@ -230,29 +252,25 @@ export class Race {
         r.vs += (ds * r.speed * (r.boost ? 1.52 : 1) - r.vs) * accel
       }
     }
+    if (r.grounded) {
+      const platform = platformAt(r.x, r.s, this.time - dt)
+      if (platform?.amplitude) r.x += center(platform, this.time) - center(platform, this.time - dt)
+    }
     r.x += r.vx * dt
-    r.s = Math.max(-5.4, r.s + r.vs * dt)
-    if (r.s < 10.7) r.x = clamp(r.x, -7.31, 7.31)
+    r.s = Math.max(-turn + 1, r.s + r.vs * dt)
+    if (r.s < 11 && !r.falling) r.x = clamp(r.x, r.s < 0 ? -11.5 : -7.3, r.s < 0 ? 11.5 : 7.3)
+    // Airflow at the outer edges nudges a tumbling racer back over the tower.
+    if (r.falling) {
+      r.s = Math.max(0, r.s)
+      if (Math.abs(r.x) > 6.5) r.x -= Math.sign(r.x) * Math.min(Math.abs(r.x) - 6.5, dt * 14.5)
+      r.x = clamp(r.x, -10.5, 10.5)
+    }
     const previous = r.y
-    r.vy -= 25 * dt
+    r.vy = Math.max(-23, r.vy - 25 * dt)
     r.y += r.vy * dt
-    r.grounded = false
-    if (r.y <= 0 && previous >= -0.016 && floorAt(r.x, r.s) && r.vy <= 0) {
-      r.grounded = true
-      r.y = r.vy = 0
-      if (!r.dive) r.usedDive = false
-      const next = r.checkpoint + 1
-      if (next < checkpoints.length && r.s >= checkpoints[next]) {
-        r.checkpoint = next
-        if (r.human) this.report('checkpoint')
-      }
-    }
-    if (r.y < -4.2) {
-      this.respawn(r)
-      return
-    }
-    this.collide(r)
-    if (r.s >= finish && r.y >= 0 && Math.abs(r.x) < 8.1) {
+    this.land(r, previous)
+    if (!r.falling && r.y >= -0.1) this.collide(r, dt)
+    if (r.s >= finish && !r.falling && r.y >= 0 && Math.abs(r.x) < 8.1) {
       r.place = ++this.finished
       r.vx = r.vs = r.vy = r.dive = r.stun = 0
       r.y = 0
@@ -267,10 +285,10 @@ export class Race {
       this.move(racer, racer.human ? input : this.botInput(racer), dt)
     for (let i = 0; i < this.racers.length; i++) {
       const a = this.racers[i]
-      if (a.place || a.y < 0) continue
+      if (a.place || a.y < 0 || a.falling) continue
       for (let j = i + 1; j < this.racers.length; j++) {
         const b = this.racers[j]
-        if (b.place || Math.abs(a.y - b.y) > 1.18) continue
+        if (b.place || b.falling || Math.abs(a.y - b.y) > 1.18) continue
         const dx = a.x - b.x,
           ds = a.s - b.s
         const d = Math.hypot(dx, ds)

@@ -109,8 +109,9 @@ export function tone(type) {
     dive: [470, 240],
     hit: [160, 75],
     boost: [520, 690, 980],
-    checkpoint: [640, 960],
-    respawn: [310, 250, 370],
+    stage: [640, 960, 1250],
+    land: [310, 490],
+    fall: [410, 290, 210],
     finish: [523, 659, 784, 1047, 784, 1047, 1318],
   }
   const sequence = notes[type] || notes.tap

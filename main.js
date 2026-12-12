@@ -3,7 +3,8 @@ import { Controller } from './controller.js'
 import * as THREE from 'three'
 import { palette } from './models.js'
 import { showroom, stadium } from './world.js'
-import { Race, finish } from './race.js'
+import { Race } from './race.js'
+import { finish, stageAt, stages, turn } from './course.js'
 import { icon, drawLogo, tone, toggleAudio } from './ui.js'
 
 const $ = (id) => document.getElementById(id)
@@ -36,7 +37,7 @@ function write(key, value) {
   } catch {}
 }
 let selected = Math.abs(Math.floor(read('skin'))) % palette.length
-let best = read('best')
+let best = read('tower-best')
 let race,
   stadiumView,
   countdown,
@@ -153,9 +154,9 @@ function instructions() {
       : ['WASD / Arrows', 'Space', 'Shift', 'Esc']
   const labels = ['Move', 'Jump', 'Dive', 'Pause']
   const rows = labels.map((label, i) => `<div class="row">${label}<kbd>${controls[i]}</kbd></div>`)
-  return `<p>Beat 12 rivals to the finish line.</p>
+  return `<p>Race 12 rivals up 16 turns of the tower.</p>
     ${rows.join('')}
-    <p class="tip">Jump over spinning bars and dive in midair to clear gaps. Mint arrows boost your speed.</p>
+    <p class="tip">Jump the bars and dive across gaps. If you fall, steer onto a lower track and keep climbing.</p>
     <p class="pad-tip">${
       padMode
         ? 'Use left and right to pick a racer, up and down to choose a menu option, and the bottom face button to confirm.'
@@ -184,7 +185,7 @@ function result() {
   const record = !best || race.time < best
   if (record) {
     best = race.time
-    write('best', best)
+    write('tower-best', best)
   }
   dialog(
     place === 1 ? 'You win!' : ordinal(place) + ' place',
@@ -199,8 +200,9 @@ function report(event) {
   tone(event)
   const notices = {
     boost: 'Boost!',
-    respawn: 'Back on track!',
-    checkpoint: 'Checkpoint!',
+    fall: 'Steer to a lower track!',
+    land: 'Back on track!',
+    stage: stages[stageAt(race.racers[0].s)][0],
     hit: 'Ouch!',
   }
   if (notices[event]) {
@@ -231,9 +233,13 @@ function start() {
 }
 function updateHud() {
   const hero = race.racers[0]
-  pointer.set(hero.x, hero.y + 2.49, -hero.s).project(stadiumView.camera)
+  pointer.set(hero.x, hero.y + 2.49, 0).project(stadiumView.camera)
   $('pointer').style.left = (pointer.x + 1) * 50 + '%'
   $('pointer').style.top = (1 - pointer.y) * 50 + '%'
+  const stage = stageAt(hero.s)
+  const level = Math.min(16, Math.floor(hero.s / turn) + 1)
+  const label = level < 1 ? 'Return ramp' : stages[stage][0] + ' · ' + level + '/16'
+  if ($('level').textContent !== label) $('level').textContent = label
   const rank = ordinal(race.rank)
   if ($('rank').dataset.rank !== rank) {
     $('rank').innerHTML = rank + ' <small>/ 13</small>'

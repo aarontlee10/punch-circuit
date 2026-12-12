@@ -14,7 +14,8 @@ import {
   red,
   gold,
 } from './models.js'
-import { decks, sweeps, punches, pads, checkpoints, finish, floorAt } from './race.js'
+import { radius, slope, floorAt, stageAt } from './course.js'
+import { tower, place } from './tower.js'
 
 const teal = 0x15b5dc,
   purple = 0x714cdf
@@ -282,86 +283,26 @@ function batchScenery(parent) {
 
 export function stadium() {
   const { scene, camera } = world()
-  const track = group(scene)
+  const track = tower(scene, { arrows, checks, flag })
   const scenery = group(scene)
-  for (const [from, to, width, x, color] of decks) {
-    floor(track, x, 0, -(from + to) / 2, width, to - from, color)
-    if (to - from > 10) {
-      for (let s = from + 4; s < to - 1; s += 4)
-        box(track, 0x7dccff, x, 0.004, -s, width - 1.9, 0.01, 0.036)
-    }
-  }
-  for (const side of [-1, 1]) {
-    for (let i = 0; i < 6; i++)
-      box(track, i % 2 ? white : gold, side * 7.82, 0.32, 5 - i * 3, 0.49, 0.69, 2.99, 0.216)
-    for (const z of [6, 24, 55, 83, 111, 139, 163, 185, finish])
-      flag(track, side * 7.74, 0, -z, side, z % 2 ? purple : red)
-  }
-  checks(track, 0, 0.018, -4.6, 15, 30, 2)
-  for (const x of [-4.45, 0, 4.45]) arrows(track, x, 0.018, -8.1, 1.51)
-  for (const pos of checkpoints.slice(1)) {
-    box(track, 0x35fed4, 0, 0.025, -pos, 15.66, 0.035, 0.44)
-    for (const x of [-5, 0, 5]) arrows(track, x, 0.032, -pos - 1.42, 0.95)
-  }
-  for (const [x, s] of pads) {
-    box(track, ink, x, 0.021, -s, 3.68, 0.097, 3.61, 0.042)
-    box(track, 0x12edcf, x, 0.079, -s, 3.45, 0.056, 3.38, 0.024)
-    arrows(track, x, 0.129, -s - 0.35, 1.53, ink)
-  }
-  batchScenery(track)
-  const rotors = sweeps.map(([s, length]) => {
-    const rotor = spinner(track, length)
-    rotor.base.position.z = -s
-    shadow(track, 0, -s, 3.55, 3.2)
-    rotor.shade = shadow(track, 0.08, -s + 0.095, length * 2.48, 1.44, 0.64)
-    return rotor
-  })
-  const presses = punches.map(([s, side]) => {
-    const press = puncher(track, side)
-    press.shade = shadow(track, 0, -s, 3.4, 4.2, 0.7)
-    press.root.position.set(side * 8.03, 0, -s)
-    return press
-  })
-  checks(track, 0, 0.021, -finish - 1.3, 15, 24, 4)
-  for (const sign of [-1, 1]) {
-    box(track, ink, sign * 7.2, 3.21, -finish, 0.85, 6.42, 0.91, 0.31)
-    for (let i = 0; i < 6; i++)
-      box(track, i % 2 ? white : red, sign * 7.2, 0.5 + i, -finish, 0.94, 0.99, 0.99, 0.16)
-  }
-  box(track, ink, 0, 6.38, -finish, 15.6, 2.15, 1, 0.31)
-  checks(track, 0, 0.013, -finish - 5, 15, 24, 2)
-  const label = document.createElement('canvas')
-  label.width = 1024
-  label.height = 152
-  const pen = label.getContext('2d')
-  pen.fillStyle = '#ffdd34'
-  pen.font = '138px "Lilita One"'
-  pen.textAlign = 'center'
-  pen.fillText('FINISH', 512, 123)
-  const map = new THREE.CanvasTexture(label)
-  map.colorSpace = THREE.SRGBColorSpace
-  const sign = new THREE.Mesh(
-    new THREE.PlaneGeometry(13, 1.86),
-    new THREE.MeshBasicMaterial({ map, transparent: true }),
-  )
-  sign.position.set(0, 6.4, -finish + 0.514)
-  track.add(sign)
-  for (let i = 0; i < 44; i++) {
-    const side = i % 2 ? 1 : -1
+  const skyColors = [0x91e0ff, 0xffc9a4, 0x6fdcfb, 0xc1b8ff, 0x94f1df, 0xffbde6, 0xa2b8fb, 0xffdea4]
+  const ships = []
+  for (let i = 0; i < 32; i++) {
+    const angle = i * 2.4
+    const distance = 49 + (i % 4) * 8
     cloud(
       scenery,
-      side * (15 + ((i * 13) % 31)),
-      -6 + Math.sin(i * 9) * 5,
-      -i * 5.91 + 7,
-      1.66 + (i % 4) * 0.66,
+      distance * Math.cos(angle),
+      -12 + Math.sin(i * 5) * 8,
+      distance * Math.sin(angle),
+      1.8 + (i % 4) * 0.66,
     )
   }
   batchScenery(scenery)
-  const ships = []
-  for (let i = 0; i < 6; i++)
-    ships.push(
-      airship(scenery, (i % 2 ? 1 : -1) * (14 + (i % 3) * 6), 6 + (i % 3) * 2, -22 - i * 38, 1.3),
-    )
+  for (let i = 0; i < 6; i++) {
+    const angle = (i * Math.PI) / 3
+    ships.push(airship(scenery, Math.cos(angle) * 53, 7, Math.sin(angle) * 53, 1.46))
+  }
   const characters = []
   const wake = Array.from({ length: 16 }, (_, i) => {
     const streak = box(
@@ -396,13 +337,14 @@ export function stadium() {
   function start(racers) {
     while (characters.length) {
       const { model, shade } = characters.pop()
-      scene.remove(model.root, shade)
+      track.root.remove(model.root, shade)
       shade.material.dispose()
     }
     for (const racer of racers) {
-      const model = robot(scene, racer.skin, racer.human)
+      const model = robot(track.root, racer.skin, racer.human)
       model.root.scale.setScalar(racer.human ? 0.68 : 0.615)
-      const shade = shadow(scene, 0, 0, 2.31, 1.48)
+      const shade = shadow(track.root, 0, 0, 2.31, 1.48)
+      shade.rotation.order = 'YXZ'
       characters.push({ model, shade })
     }
     camera.position.set(0, 5.2, 8.3)
@@ -415,16 +357,20 @@ export function stadium() {
   function update(race, dt, t) {
     const hero = race.racers[0]
     const end = hero.place > 0
+    track.update(hero, race.time)
+    scene.fog.color.setHex(skyColors[stageAt(hero.s)])
+    scenery.rotation.y = -hero.s / radius
+    scenery.position.set(-radius, Math.min(0, hero.y), 0)
     for (let i = 0; i < characters.length; i++) {
       const { model, shade } = characters[i]
       const r = race.racers[i]
       const speed = Math.hypot(r.vx, r.vs)
-      const inAir = r.y > 0.06
+      const inAir = !r.grounded
       const dive = Math.max(0, Math.min(1, r.dive * 9))
-      model.root.position.set(r.x, r.y, -r.s)
+      place(model.root, r.x, r.s, r.y)
       model.root.visible = r.s > hero.s - 7 && r.s < hero.s + 45
       const targetYaw = r.place ? 0 : Math.PI - Math.atan2(r.vx, Math.max(0, r.vs))
-      model.root.rotation.y =
+      model.root.rotation.y +=
         r.stun > 0 ? t * 14 : r.vs < -0.6 ? Math.atan2(r.vx, -r.vs) : targetYaw
       model.root.rotation.z = r.stun > 0 ? -0.46 : 0
       model.animate(
@@ -434,24 +380,19 @@ export function stadium() {
         dive,
         r.place ? 0.48 : 0,
       )
-      shade.position.set(r.x, 0.031, -r.s)
-      shade.visible = model.root.visible && r.y >= -0.03 && floorAt(r.x, r.s)
+      place(shade, r.x, r.s, 0.041)
+      shade.rotation.x = -Math.PI / 2 + Math.atan(slope)
+      shade.visible = model.root.visible && r.y >= -0.03 && floorAt(r.x, r.s, race.time)
       shade.material.opacity = 0.83 / (1 + Math.max(0, r.y) * 0.62)
     }
-    for (const [i, rotor] of rotors.entries()) {
-      rotor.axle.rotation.y = race.angles[i]
-      rotor.shade.rotation.z = race.angles[i]
-    }
-    for (const [i, press] of presses.entries()) {
-      press.extend(race.extensions[i])
-      press.shade.position.x = punches[i][1] * (8.03 - race.extensions[i])
-    }
     const chase = camera.position
-    const smoothing = 1 - Math.exp(-dt * 8)
-    chase.x += (hero.x * 0.84 - chase.x) * smoothing
-    chase.y += (5.08 + Math.max(hero.y, 0) * 0.39 - chase.y) * smoothing
-    chase.z = -hero.s + (end ? 6.2 : 7.88)
-    camera.lookAt(chase.x * 0.91, 1.12 + Math.max(0, hero.y) * 0.23, -hero.s - (end ? 0 : 3.85))
+    const smoothing = 1 - Math.exp(-dt * 9)
+    const drop = Math.min(0, hero.y)
+    const targetX = hero.x * 0.9
+    chase.x += (targetX - chase.x) * smoothing
+    chase.y = 5.42 + drop + Math.max(0, hero.y) * 0.38
+    chase.z = end ? 6.2 : 7.88
+    camera.lookAt(chase.x - 0.62, 1.28 + drop + Math.max(0, hero.y) * 0.21, end ? 0 : -3.6)
     camera.updateMatrixWorld()
     ships.forEach((ship, i) => {
       ship.position.y = 6 + (i % 3) * 2 + Math.sin(t + i)
@@ -464,7 +405,7 @@ export function stadium() {
       streak.position.set(
         hero.x + side * (0.42 + 0.58 * age),
         hero.y + 0.4 + 0.45 * Math.sin(i * 3.6),
-        -hero.s + 0.63 + age * 3.86,
+        0.63 + age * 3.86,
       )
       streak.scale.setScalar(1 - age)
       streak.rotation.y = side * 0.16
@@ -475,7 +416,7 @@ export function stadium() {
         piece.position.set(
           hero.x + Math.sin(i * 12) * 4,
           7 - ((i * 0.213 + t * 2.8) % 7),
-          -hero.s + Math.cos(i) * 3.4,
+          Math.cos(i) * 3.4,
         )
         piece.rotation.set(i + t * 2, i * 5 + t * 3, t + i * 2)
       }

@@ -896,3 +896,25 @@ kbd {
     align-items: flex-end;
   }
 }
+#level {
+  position: absolute;
+  top: calc(3.5vh + clamp(55px, 5.8vw, 94px));
+  left: 3vw;
+  background: var(--ink);
+  color: white;
+  font-size: clamp(15px, 1.4vw, 22px);
+  padding: 0.36em 0.68em;
+  border-radius: 20px;
+  box-shadow: 0 2px #10245144;
+}
+@media (max-width: 700px) {
+  #level {
+    top: 78px;
+    left: 2vw;
+    font-size: 13px;
+  }
+  #notice {
+    font-size: 17px;
+    top: 25%;
+  }
+}
