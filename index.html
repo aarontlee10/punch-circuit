@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#41c9fa" />
+    <title>Punch Circuit</title>
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <main id="game" data-state="menu">
+      <canvas id="world" aria-label="Punch Circuit 3D obstacle race"></canvas>
+      <div id="sky-dots"></div>
+      <div id="tools">
+        <button class="icon" id="sound" aria-label="Mute sound" title="Mute sound"></button>
+        <button class="icon" id="fullscreen" aria-label="Full screen" title="Full screen"></button>
+        <button class="icon" id="pause" aria-label="Pause race" title="Pause race" hidden></button>
+      </div>
+      <section id="menu">
+        <div id="intro">
+          <h1 aria-label="Punch Circuit"><canvas id="logo" width="1500" height="890"></canvas></h1>
+          <button id="play" class="big"><span class="play-icon"></span>Play</button>
+          <button id="help" class="small">How to play</button>
+        </div>
+        <div id="selector">
+          <button class="icon" aria-label="Previous racer" id="prev"></button>
+          <span id="racer" aria-live="polite"></span>
+          <button class="icon" aria-label="Next racer" id="next"></button>
+        </div>
+      </section>
+      <section id="hud" hidden>
+        <div id="pointer" aria-hidden="true"></div>
+        <div id="rank"></div>
+        <div id="tracker">
+          <div id="meter"><i></i></div>
+          <span id="finishIcon"></span>
+        </div>
+        <div id="clock"></div>
+        <div id="callout" role="status"></div>
+        <div id="notice"></div>
+        <div id="keys"><kbd>WASD</kbd> Move <kbd>Space</kbd> Jump <kbd>Shift</kbd> Dive</div>
+        <div id="touch">
+          <div id="stick"><div></div></div>
+          <button id="dive">Dive</button><button id="jump">Jump</button>
+        </div>
+      </section>
+      <div id="shade" hidden>
+        <section id="panel" role="dialog" aria-modal="true" aria-labelledby="heading">
+          <button class="icon" id="close" aria-label="Close"></button>
+          <h2 id="heading"></h2>
+          <div id="info"></div>
+          <button class="big" id="action"></button>
+          <button class="small" id="secondary"></button>
+          <button id="quit">Main menu</button>
+        </section>
+      </div>
+    </main>
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>
